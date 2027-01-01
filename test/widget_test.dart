@@ -1,30 +1,46 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:widget/main.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  Future<void> roll(WidgetTester t) async {
+    await t.tap(find.text('Cambiar fruta'));
+    await t.pumpAndSettle();
+    await t.drag(find.byType(CupertinoPicker), const Offset(0, -92));
+    await t.pumpAndSettle();
+  }
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
-
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('cancel discards an unconfirmed selection', (t) async {
+    await t.pumpWidget(const MyApp());
+    await roll(t);
+    await t.tap(find.text('Cancelar'));
+    await t.pumpAndSettle();
+    expect(find.text('Manzana'), findsOneWidget);
+    expect(find.byType(CupertinoPicker), findsNothing);
+  });
+  testWidgets('confirmation saves the changed value across reopening', (
+    t,
+  ) async {
+    await t.pumpWidget(const MyApp());
+    await roll(t);
+    await t.tap(find.text('Listo'));
+    await t.pumpAndSettle();
+    final selected = t.widget<Text>(find.byKey(const Key('choice'))).data!;
+    expect(selected, isNot('Manzana'));
+    expect(fruits, contains(selected));
+    await t.tap(find.text('Cambiar fruta'));
+    await t.pumpAndSettle();
+    final picker = t.widget<CupertinoPicker>(find.byType(CupertinoPicker));
+    expect(picker.scrollController!.selectedItem, fruits.indexOf(selected));
+  });
+  testWidgets('a narrow window still exposes both actions', (t) async {
+    t.view.physicalSize = const Size(320, 575);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const MyApp());
+    await roll(t);
+    expect(find.text('Cancelar'), findsOneWidget);
+    expect(find.text('Listo'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 }

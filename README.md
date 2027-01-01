@@ -1,16 +1,26 @@
-# widget
+# Confirm a wheel selection
 
-A new Flutter project.
+Study exercise · Flutter Web · [Español](README.es.md)
 
-## Getting Started
+A Cupertino fruit picker keeps the draft choice in the modal sheet. The parent state only changes on confirmation. The sheet disposes its own scroll controller.
 
-This project is a starting point for a Flutter application.
+<img src="docs/review.png" width="255" alt="Confirm a wheel selection">
 
-A few resources to get you started if this is your first Flutter project:
+## Reproduce the review
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Use Flutter 3.50.4 with Dart 3.14.4, Bash and Python 3. The first installation downloads public packages. After the checks, open [the local app](http://127.0.0.1:8070/). Stop with Control+C.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+bash scripts/check.sh
+python3 -m http.server 8070 --bind 127.0.0.1 --directory build/web
+```
+
+Choose Cambiar fruta, scroll to another fruit, then Cancelar. The original choice remains. Repeat and tap Listo. Reopen the sheet to see the new selection.
+
+## Local evidence
+
+The locked install, analyzer, 3 tests and release web build passed on 1 January 2027 UTC. Chrome loaded this demo at 390 and 1,000 CSS pixels with external requests blocked. The review covers the web target. Historical mobile platform folders have not been validated.
+
+[lib/main.dart](lib/main.dart) · [Reselection, cancellation and narrow screens](test/widget_test.dart)
+
+The default branch retains the original exercise. Codex assisted in updating this review branch and its tests. Data is synthetic.

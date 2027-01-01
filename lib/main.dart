@@ -1,112 +1,138 @@
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
-const double _kItemExtent = 32.0;
-const List<String> _fruitNames = <String>[
-  'Apple',
-  'Mango',
-  'Banana',
-  'Orange',
-  'Pineapple',
-  'Strawberry',
-];
+const fruits = ['Manzana', 'Mango', 'Banano', 'Naranja', 'Piña', 'Fresa'];
 
 void main() => runApp(const MyApp());
 
 class MyApp extends StatelessWidget {
-  const MyApp({Key? key}) : super(key: key);
-
-  static const String _title = 'Flutter Code Sample';
+  const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return const CupertinoApp(
-      title: _title,
-      home: CupertinoPickerSample(),
-    );
-  }
+  Widget build(BuildContext context) => const CupertinoApp(
+    debugShowCheckedModeBanner: false,
+    theme: CupertinoThemeData(primaryColor: Color(0xff006756)),
+    home: CupertinoPickerSample(),
+  );
 }
 
 class CupertinoPickerSample extends StatefulWidget {
-  const CupertinoPickerSample({Key? key}) : super(key: key);
+  const CupertinoPickerSample({super.key});
 
   @override
-  State<CupertinoPickerSample> createState() => _CupertinoPickerSampleState();
+  State<CupertinoPickerSample> createState() => _CupertinoPickerState();
 }
 
-class _CupertinoPickerSampleState extends State<CupertinoPickerSample> {
-  int _selectedFruit = 0;
+class _CupertinoPickerState extends State<CupertinoPickerSample> {
+  int confirmed = 0;
 
-  // This shows a CupertinoModalPopup with a reasonable fixed height which hosts CupertinoPicker.
-  void _showDialog(Widget child) {
-    showCupertinoModalPopup<void>(
-        context: context,
-        builder: (BuildContext context) => Container(
-              height: 216,
-              padding: const EdgeInsets.only(top: 6.0),
-              // The Bottom margin is provided to align the popup above the system navigation bar.
-              margin: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom,
-              ),
-              // Provide a background color for the popup.
-              color: CupertinoColors.systemBackground.resolveFrom(context),
-              // Use a SafeArea widget to avoid system overlaps.
-              child: SafeArea(
-                top: false,
-                child: child,
-              ),
-            ));
+  Future<void> choose() async {
+    final choice = await showCupertinoModalPopup<int>(
+      context: context,
+      semanticsDismissible: true,
+      builder: (_) => FruitSheet(initial: confirmed),
+    );
+    if (mounted && choice != null) setState(() => confirmed = choice);
   }
 
   @override
-  Widget build(BuildContext context) {
-    return CupertinoPageScaffold(
-      child: DefaultTextStyle(
-        style: TextStyle(
-          color: CupertinoColors.label.resolveFrom(context),
-          fontSize: 22.0,
-        ),
-        child: Center(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              const Text('Selected fruit: '),
-              CupertinoButton(
-                padding: EdgeInsets.zero,
-                // Display a CupertinoPicker with list of fruits.
-                onPressed: () => _showDialog(
-                  CupertinoPicker(
-                    magnification: 1.22,
-                    squeeze: 1.2,
-                    useMagnifier: true,
-                    itemExtent: _kItemExtent,
-                    // This is called when selected item is changed.
-                    onSelectedItemChanged: (int selectedItem) {
-                      setState(() {
-                        _selectedFruit = selectedItem;
-                      });
-                    },
-                    children:
-                        List<Widget>.generate(_fruitNames.length, (int index) {
-                      return Center(
-                        child: Text(
-                          _fruitNames[index],
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-                // This displays the selected fruit name.
+  Widget build(BuildContext context) => CupertinoPageScaffold(
+    backgroundColor: CupertinoColors.systemGroupedBackground,
+    navigationBar: const CupertinoNavigationBar(middle: Text('Mercado')),
+    child: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                CupertinoIcons.bag,
+                size: 56,
+                color: Color(0xff188773),
+              ),
+              const SizedBox(height: 22),
+              const Text('Fruta de la cesta'),
+              const SizedBox(height: 8),
+              Semantics(
+                liveRegion: true,
                 child: Text(
-                  _fruitNames[_selectedFruit],
+                  fruits[confirmed],
+                  key: const Key('choice'),
                   style: const TextStyle(
-                    fontSize: 22.0,
+                    fontSize: 36,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
+              ),
+              const SizedBox(height: 26),
+              CupertinoButton.filled(
+                onPressed: choose,
+                child: const Text('Cambiar fruta'),
               ),
             ],
           ),
         ),
       ),
-    );
+    ),
+  );
+}
+
+class FruitSheet extends StatefulWidget {
+  const FruitSheet({super.key, required this.initial});
+  final int initial;
+
+  @override
+  State<FruitSheet> createState() => _FruitSheetState();
+}
+
+class _FruitSheetState extends State<FruitSheet> {
+  late int draft = widget.initial;
+  late final wheel = FixedExtentScrollController(initialItem: draft);
+
+  @override
+  void dispose() {
+    wheel.dispose();
+    super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => CupertinoPopupSurface(
+    child: SafeArea(
+      top: false,
+      child: SizedBox(
+        height: 300,
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: CupertinoButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('Cancelar'),
+                  ),
+                ),
+                Flexible(
+                  child: CupertinoButton(
+                    onPressed: () => Navigator.pop(context, draft),
+                    child: const Text('Listo'),
+                  ),
+                ),
+              ],
+            ),
+            Expanded(
+              child: CupertinoPicker(
+                scrollController: wheel,
+                itemExtent: 48,
+                onSelectedItemChanged: (value) => draft = value,
+                children: [
+                  for (final fruit in fruits) Center(child: Text(fruit)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
